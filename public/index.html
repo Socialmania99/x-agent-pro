@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>X Agent Pro — Algorithm-Optimized Content Dashboard</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+
+    /* ── DARK THEME (default) ── */
+    [data-theme="dark"] {
+      --b0: #0d0f1a; --b1: #131624; --b2: #1a1e30; --b3: #22263c;
+      --t1: #e4e7f8; --t2: #8892b8; --t3: #4a5272;
+      --br: rgba(255,255,255,0.07); --br2: rgba(255,255,255,0.13);
+      --a: #7c6ff7; --adim: rgba(124,111,247,0.13); --ab: rgba(124,111,247,0.3);
+      --su: rgba(34,197,94,0.13); --sut: #4ade80;
+      --da: rgba(239,68,68,0.13); --dat: #f87171;
+      --wa: rgba(251,191,36,0.13); --wat: #fbbf24;
+    }
+
+    /* ── LIGHT THEME ── */
+    [data-theme="light"] {
+      --b0: #f0f2fc; --b1: #ffffff; --b2: #e8ebf8; --b3: #dde0f4;
+      --t1: #1a1d32; --t2: #545878; --t3: #9298ba;
+      --br: rgba(0,0,0,0.07); --br2: rgba(0,0,0,0.13);
+      --a: #5b50e8; --adim: rgba(91,80,232,0.1); --ab: rgba(91,80,232,0.28);
+      --su: rgba(22,163,74,0.1); --sut: #15803d;
+      --da: rgba(220,38,38,0.1); --dat: #b91c1c;
+      --wa: rgba(217,119,6,0.1); --wat: #92400e;
+    }
+
+    html, body { height: 100%; background: var(--b0); color: var(--t1); font-family: var(--font); font-size: 13px; transition: background 0.2s, color 0.2s; }
+
+    /* ── LAYOUT ── */
+    .shell { display: flex; height: 100vh; }
+    .sidebar { width: 200px; background: var(--b1); border-right: 0.5px solid var(--br); display: flex; flex-direction: column; flex-shrink: 0; }
+    .main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+    .topbar { height: 52px; background: var(--b1); border-bottom: 0.5px solid var(--br); display: flex; align-items: center; padding: 0 20px; gap: 12px; flex-shrink: 0; }
+    .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+    /* ── SIDEBAR ── */
+    .brand { padding: 16px 14px 14px; border-bottom: 0.5px solid var(--br); }
+    .brand-name { font-size: 14px; font-weight: 600; color: var(--t1); letter-spacing: 0.3px; }
+    .brand-ver { font-size: 10px; color: var(--a); background: var(--adim); padding: 1px 6px; border-radius: 8px; margin-top: 4px; display: inline-block; }
+    .nav { flex: 1; padding: 8px 0; }
+    .ni { display: flex; align-items: center; gap: 9px; padding: 9px 14px; cursor: pointer; color: var(--t2); font-size: 12px; border-left: 2px solid transparent; transition: all 0.15s; user-select: none; }
+    .ni:hover { color: var(--t1); background: var(--b2); }
+    .ni.on { color: var(--a); background: var(--adim); border-left-color: var(--a); font-weight: 500; }
+    .ni i { font-size: 16px; flex-shrink: 0; }
+    .ni .badge { display: none; background: var(--a); color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 8px; margin-left: auto; }
+    .ni .badge.show { display: inline; }
+    .sidebar-bottom { padding: 12px 14px; border-top: 0.5px solid var(--br); }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sut); display: inline-block; margin-right: 5px; }
+    .status-dot.idle { background: var(--t3); }
+    .status-label { font-size: 11px; color: var(--t2); }
+
+    /* ── TOPBAR ── */
+    .topbar-title { font-size: 14px; font-weight: 500; color: var(--t1); flex: 1; }
+    .topbar-sub { font-size: 11px; color: var(--t3); }
+    .theme-toggle { display: flex; gap: 3px; }
+    .tbtn { padding: 4px 9px; font-size: 11px; border-radius: 5px; cursor: pointer; border: 0.5px solid var(--br2); background: transparent; color: var(--t3); font-family: var(--font-mono); transition: all 0.15s; }
+    .tbtn.on { background: var(--adim); color: var(--a); border-color: var(--ab); }
+
+    /* ── CARDS ── */
+    .card { background: var(--b1); border: 0.5px solid var(--br); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+    .card-title { font-size: 11px; font-weight: 600; color: var(--t2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .card-title i { font-size: 14px; }
+
+    /* ── FORM ELEMENTS ── */
+    .field { margin-bottom: 10px; }
+    .field label { font-size: 11px; color: var(--t2); display: block; margin-bottom: 5px; }
+    .fi { width: 100%; padding: 8px 11px; font-size: 12px; font-family: var(--font); border: 0.5px solid var(--br2); border-radius: 7px; background: var(--b2); color: var(--t1); outline: none; transition: border-color 0.15s; }
+    .fi:focus { border-color: var(--a); }
+    textarea.fi { resize: vertical; line-height: 1.6; }
+    input.fi { height: 36px; }
+    select.fi { height: 36px; cursor: pointer; }
+
+    /* ── BUTTONS ── */
+    .btn { padding: 7px 14px; font-size: 12px; border-radius: 7px; cursor: pointer; border: 0.5px solid var(--br2); background: transparent; color: var(--t1); transition: all 0.15s; font-family: var(--font); display: inline-flex; align-items: center; gap: 5px; }
+    .btn:hover { background: var(--b3); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--a); color: #fff; border-color: var(--a); font-weight: 500; }
+    .btn-primary:hover { opacity: 0.85; background: var(--a); }
+    .btn-success { background: var(--su); color: var(--sut); border-color: rgba(74,222,128,0.25); }
+    .btn-danger { background: var(--da); color: var(--dat); border-color: rgba(248,113,113,0.25); }
+    .btn-lg { width: 100%; padding: 12px; font-size: 13px; font-weight: 500; justify-content: center; }
+    .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+    /* ── METRICS ── */
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .metric { background: var(--b2); border-radius: 8px; padding: 12px 14px; }
+    .metric-label { font-size: 10px; color: var(--t3); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+    .metric-value { font-size: 24px; font-weight: 600; color: var(--t1); line-height: 1; }
+    .metric-note { font-size: 10px; color: var(--t2); margin-top: 4px; }
+
+    /* ── DROP ZONE ── */
+    .dropzone { border: 1px dashed var(--br2); border-radius: 8px; padding: 20px; text-align: center; cursor: pointer; background: var(--b2); transition: all 0.15s; }
+    .dropzone:hover, .dropzone.over { border-color: var(--a); background: var(--adim); }
+    .dropzone i { font-size: 24px; color: var(--t3); display: block; margin-bottom: 6px; }
+    .dropzone p { font-size: 12px; color: var(--t2); margin-bottom: 3px; }
+    .dropzone small { font-size: 10px; color: var(--t3); }
+
+    /* ── SOURCE ITEMS ── */
+    .src-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--b2); border-radius: 7px; margin-bottom: 6px; border: 0.5px solid var(--br); }
+    .src-thumb { width: 36px; height: 36px; border-radius: 5px; background: var(--b3); display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+    .src-thumb img { width: 36px; height: 36px; object-fit: cover; }
+    .src-thumb i { font-size: 18px; color: var(--t3); }
+    .src-info { flex: 1; min-width: 0; }
+    .src-name { font-size: 12px; color: var(--t1); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .src-note { font-size: 10px; color: var(--t3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── PROGRESS / LOG ── */
+    .prog-wrap { margin-top: 12px; display: none; }
+    .prog-bar { height: 2px; background: var(--br2); border-radius: 1px; margin-bottom: 10px; overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--a); width: 0; transition: width 0.35s ease; border-radius: 1px; }
+    .logbox { background: var(--b0); border: 0.5px solid var(--br); border-radius: 7px; padding: 8px 10px; font-family: var(--font-mono); font-size: 11px; max-height: 100px; overflow-y: auto; }
+    .ll { padding: 2px 0; line-height: 1.5; color: var(--t2); }
+    .ll.ok { color: var(--sut); }
+    .ll.er { color: var(--dat); }
+    .ll.wn { color: var(--wat); }
+
+    /* ── POST CARDS ── */
+    .pcard { background: var(--b1); border: 0.5px solid var(--br); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+    .pcard-meta { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+    .pill-purple { background: var(--adim); color: var(--a); }
+    .pill-green { background: var(--su); color: var(--sut); }
+    .pill-muted { background: var(--b3); color: var(--t2); }
+    .pill-warn { background: var(--wa); color: var(--wat); }
+    .ptext { font-size: 13px; line-height: 1.75; color: var(--t1); margin-bottom: 10px; white-space: pre-wrap; word-break: break-word; }
+    .thread-cont { border-left: 2px solid var(--ab); padding-left: 12px; margin-bottom: 10px; }
+    .thread-tweet { font-size: 12px; color: var(--t2); line-height: 1.65; margin-bottom: 5px; white-space: pre-wrap; }
+    .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .why-item { background: var(--b2); border-radius: 6px; padding: 6px 9px; font-size: 11px; color: var(--t2); line-height: 1.45; }
+    .why-key { color: var(--a); font-weight: 600; }
+    .pactions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .copy-flash { font-size: 11px; color: var(--sut); opacity: 0; transition: opacity 0.3s; }
+
+    /* ── STYLE DNA DISPLAY ── */
+    .dna-box { background: var(--adim); border: 0.5px solid var(--ab); border-radius: 8px; padding: 12px 14px; margin-top: 12px; }
+    .dna-box pre { font-size: 11px; color: var(--t1); white-space: pre-wrap; font-family: var(--font-mono); line-height: 1.65; }
+
+    /* ── SIGNAL TABLE ── */
+    .signal-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 0.5px solid var(--br); font-size: 12px; }
+    .signal-row:last-child { border-bottom: none; }
+    .signal-name { color: var(--t1); font-family: var(--font-mono); }
+    .signal-weight { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+    .sig-high { background: var(--su); color: var(--sut); }
+    .sig-med { background: var(--b3); color: var(--t2); }
+    .sig-neg { background: var(--da); color: var(--dat); }
+
+    /* ── MISC ── */
+    .note { padding: 8px 10px; background: var(--b2); border-radius: 6px; font-size: 11px; color: var(--t3); line-height: 1.6; margin-bottom: 10px; }
+    .errbox { display: none; padding: 10px 12px; background: var(--da); border: 0.5px solid rgba(239,68,68,0.25); border-radius: 7px; font-size: 12px; color: var(--dat); margin-top: 10px; }
+    .section-gap { margin-bottom: 16px; }
+    .flex-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+    .flex-row > div { flex: 1; min-width: 100px; }
+    .server-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 10px; font-size: 10px; font-weight: 500; }
+    .server-online { background: var(--su); color: var(--sut); }
+    .server-offline { background: var(--da); color: var(--dat); }
+    .panel { display: none; }
+    .panel.on { display: block; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--br2); border-radius: 3px; }
+  </style>
+</head>
+<body data-theme="dark">
+
+<div class="shell">
+
+  <!-- ── SIDEBAR ── -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-name">⬡ X Agent Pro</div>
+      <span class="brand-ver">v1.0.0</span>
+    </div>
+    <nav class="nav">
+      <div class="ni on" onclick="go('src')" id="ni-src"><i class="ti ti-database"></i>Sources<span class="badge" id="nb-src"></span></div>
+      <div class="ni" onclick="go('sty')" id="ni-sty"><i class="ti ti-dna"></i>Style</div>
+      <div class="ni" onclick="go('gen')" id="ni-gen"><i class="ti ti-bolt"></i>Generate</div>
+      <div class="ni" onclick="go('pos')" id="ni-pos"><i class="ti ti-list"></i>Posts<span class="badge" id="nb-pos"></span></div>
+      <div class="ni" onclick="go('cfg')" id="ni-cfg"><i class="ti ti-settings"></i>Settings</div>
+      <div class="ni" onclick="go('dsh')" id="ni-dsh"><i class="ti ti-chart-bar"></i>Dashboard</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div><span class="status-dot idle" id="sdot"></span><span class="status-label" id="slabel">Idle</span></div>
+        <span id="server-status" class="server-badge server-offline">No server</span>
+      </div>
+      <div class="theme-toggle" style="display:flex;gap:3px">
+        <button class="tbtn on" id="tb-d" onclick="setTheme('dark')">Dark</button>
+        <button class="tbtn" id="tb-l" onclick="setTheme('light')">Light</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN ── -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="topbar">
+      <div style="flex:1">
+        <div class="topbar-title" id="topbar-title">Content Sources</div>
+        <div class="topbar-sub" id="topbar-sub">Add text, images, or files for context</div>
+      </div>
+    </div>
+
+    <!-- Content area -->
+    <div class="content">
+
+      <!-- ══ SOURCES PANEL ══ -->
+      <div class="panel on" id="p-src">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-align-left"></i>Paste text / article / notes</div>
+          <div class="field">
+            <textarea id="txt-in" class="fi" rows="5" placeholder="Paste any content: articles, research, product info, news, data, notes...&#10;AI extracts key points and uses them for post generation."></textarea>
+          </div>
+          <button class="btn" onclick="addTxt()"><i class="ti ti-plus"></i>Add as source</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-upload"></i>Upload image or file</div>
+          <div class="dropzone" id="dz" onclick="document.getElementById('fin').click()">
+            <i class="ti ti-cloud-upload"></i>
+            <p>Drop file here or click to browse</p>
+            <small>Images: JPG · PNG · WebP · GIF &nbsp;|&nbsp; Text: TXT · MD · CSV · JSON</small>
+          </div>
+          <input type="file" id="fin" style="display:none" accept="image/*,.txt,.md,.csv,.json" multiple onchange="handleFiles(this.files)">
+          <p class="note" style="margin-top:8px">For PDFs: open → select all (Ctrl+A) → copy → paste in text box above.</p>
+        </div>
+
+        <div class="card" id="src-card" style="display:none">
+          <div class="card-title"><i class="ti ti-stack-2"></i>Loaded sources (<span id="src-count">0</span>)</div>
+          <div id="src-list"></div>
+        </div>
+      </div>
+
+      <!-- ══ STYLE PANEL ══ -->
+      <div class="panel" id="p-sty">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-microphone-2"></i>Your voice guide</div>
+          <div class="field">
+            <textarea id="voice" class="fi" rows="4" placeholder="Describe your posting style: tone, sentence length, topics, what you never do...&#10;&#10;Example: Skeptical of hype. Short punchy sentences. Data-driven. Contrarian angles. Starts mid-thought. Never uses buzzwords or hashtags."></textarea>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+            <input type="checkbox" id="natmode" checked style="accent-color:var(--a);width:14px;height:14px;cursor:pointer">
+            <label for="natmode" style="font-size:12px;color:var(--t2);cursor:pointer">Natural writing mode — removes AI patterns, varies sentence rhythm</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-at"></i>@Username style inspiration</div>
+          <p class="note">Paste posts from any public account. AI extracts their writing patterns and generates original content inspired by their style — not copies.</p>
+          <div class="flex-row section-gap">
+            <div class="field" style="flex:1">
+              <label>@Username (label only)</label>
+              <input id="uname" class="fi" type="text" placeholder="e.g. paulgraham">
+            </div>
+          </div>
+          <div class="field">
+            <label>Paste their posts (10–30 posts gives best results)</label>
+            <textarea id="uposts" class="fi" rows="7" placeholder="Paste posts here..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="analyzeStyle()" id="btn-sty"><i class="ti ti-dna"></i>Analyze style DNA</button>
+          <div id="sty-result" style="display:none" class="dna-box">
+            <div style="font-size:11px;color:var(--a);font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:5px"><i class="ti ti-check"></i>Style DNA extracted</div>
+            <pre id="sty-text"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ GENERATE PANEL ══ -->
+      <div class="panel" id="p-gen">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-bulb"></i>Topic / angle</div>
+          <div class="field">
+            <input id="topic" class="fi" type="text" placeholder="Your angle or hook — e.g. 'Why most productivity apps make you less productive'">
+          </div>
+          <div class="flex-row">
+            <div>
+              <label style="font-size:11px;color:var(--t2);display:block;margin-bottom:5px">Posts</label>
+              <select id="pcnt" class="fi" style="width:90px">
+                <option value="3">3</option>
+                <option value="5" selected>5</option>
+                <option value="7">7</option>
+                <option value="10">10</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:11px;color:var(--t2);display:block;margin-bottom:5px">Format</label>
+              <select id="pfmt" class="fi">
+                <option value="mix">Mix (singles + threads)</option>
+                <option value="single">Singles only</option>
+                <option value="thread">Threads only</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:11px;color:var(--t2);display:block;margin-bottom:5px">Signal focus</label>
+              <select id="psig" class="fi">
+                <option value="balanced">Balanced (all signals)</option>
+                <option value="follow">Follow-optimized</option>
+                <option value="reply">Reply-optimized</option>
+                <option value="repost">Repost-optimized</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg" id="btn-gen" onclick="runGen()">
+          <i class="ti ti-player-play"></i>Generate posts — one click
+        </button>
+
+        <div class="prog-wrap" id="prog-wrap">
+          <div style="margin-top:12px">
+            <div class="prog-bar"><div class="prog-fill" id="pfill"></div></div>
+            <div class="logbox" id="logbox"></div>
+          </div>
+        </div>
+        <div class="errbox" id="errbox"></div>
+      </div>
+
+      <!-- ══ POSTS PANEL ══ -->
+      <div class="panel" id="p-pos">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div>
+            <div style="font-size:14px;font-weight:500;color:var(--t1)" id="pos-title">Generated posts</div>
+            <div style="font-size:11px;color:var(--t3);margin-top:3px" id="pos-sub">No posts yet</div>
+          </div>
+          <button class="btn btn-sm btn-danger" id="btn-clr" onclick="clearAll()" style="display:none"><i class="ti ti-trash"></i>Clear all</button>
+        </div>
+        <div id="pos-empty" style="text-align:center;padding:3rem;color:var(--t3)">
+          <i class="ti ti-layout-list" style="font-size:32px;display:block;margin-bottom:8px"></i>
+          Generate posts first
+        </div>
+        <div id="pos-con"></div>
+      </div>
+
+      <!-- ══ SETTINGS PANEL ══ -->
+      <div class="panel" id="p-cfg">
+        <div class="card">
+          <div class="card-title"><i class="ti ti-key"></i>Anthropic API</div>
+          <div class="field">
+            <label>API Key (stored in browser only — never sent anywhere except api.anthropic.com)</label>
+            <input id="cfg-anth" class="fi" type="password" placeholder="sk-ant-...">
+          </div>
+          <p class="note">If running via the Node.js server (server.js), set ANTHROPIC_API_KEY in your .env file instead. The browser field is for direct mode only.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-brand-twitter"></i>X (Twitter) API — for auto-posting</div>
+          <p class="note">Requires a developer account at developer.x.com. Set these in your <code>.env</code> file when running server.js. The server handles OAuth 1.0a signing so tokens never touch the browser.</p>
+          <div class="flex-row">
+            <div class="field">
+              <label>API Key</label>
+              <input id="cfg-xkey" class="fi" type="password" placeholder="Set in .env file">
+            </div>
+            <div class="field">
+              <label>API Secret</label>
+              <input id="cfg-xsec" class="fi" type="password" placeholder="Set in .env file">
+            </div>
+          </div>
+          <div class="flex-row">
+            <div class="field">
+              <label>Access Token</label>
+              <input id="cfg-xat" class="fi" type="password" placeholder="Set in .env file">
+            </div>
+            <div class="field">
+              <label>Access Secret</label>
+              <input id="cfg-xas" class="fi" type="password" placeholder="Set in .env file">
+            </div>
+          </div>
+          <button class="btn" onclick="checkServer()"><i class="ti ti-plug"></i>Check server connection</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-clock"></i>Posting schedule</div>
+          <p class="note">Optimal posting times (Thunder algorithm — first-hour engagement is key):</p>
+          <div style="font-size:12px;color:var(--t2);line-height:2">
+            ✓ Tuesday–Thursday: 8–10 AM or 6–8 PM in your audience's timezone<br>
+            ✓ Check X Analytics → Audience tab for your specific peak hours<br>
+            ✓ Space posts 4+ hours apart (Author Diversity Scorer penalises bursts)<br>
+            ✗ Avoid posting within 2 hours of a previous post
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ DASHBOARD PANEL ══ -->
+      <div class="panel" id="p-dsh">
+        <div class="metrics-grid">
+          <div class="metric"><div class="metric-label">Posts generated</div><div class="metric-value" id="m-gen">0</div><div class="metric-note">this session</div></div>
+          <div class="metric"><div class="metric-label">Sources loaded</div><div class="metric-value" id="m-src">0</div><div class="metric-note">text + images</div></div>
+          <div class="metric"><div class="metric-label">Style profiles</div><div class="metric-value" id="m-sty">0</div><div class="metric-note">voice + username</div></div>
+          <div class="metric"><div class="metric-label">Actions taken</div><div class="metric-value" id="m-act">0</div><div class="metric-note">copy + tweet</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-chart-line"></i>Algorithm signal weights</div>
+          <div class="signal-row"><span class="signal-name">follow_author</span><span class="signal-weight sig-high">VERY HIGH ↑↑↑↑</span></div>
+          <div class="signal-row"><span class="signal-name">reply</span><span class="signal-weight sig-high">HIGH ↑↑↑</span></div>
+          <div class="signal-row"><span class="signal-name">repost</span><span class="signal-weight sig-high">HIGH ↑↑↑</span></div>
+          <div class="signal-row"><span class="signal-name">dwell</span><span class="signal-weight sig-med">MEDIUM ↑↑</span></div>
+          <div class="signal-row"><span class="signal-name">favorite</span><span class="signal-weight sig-med">MEDIUM ↑</span></div>
+          <div class="signal-row"><span class="signal-name">click</span><span class="signal-weight sig-med">MEDIUM ↑</span></div>
+          <div class="signal-row"><span class="signal-name">not_interested</span><span class="signal-weight sig-neg">HIGH PENALTY ↓↓↓</span></div>
+          <div class="signal-row"><span class="signal-name">mute_author</span><span class="signal-weight sig-neg">HIGH PENALTY ↓↓↓</span></div>
+          <div class="signal-row"><span class="signal-name">block_author</span><span class="signal-weight sig-neg">V.HIGH PENALTY ↓↓↓↓</span></div>
+          <div class="signal-row"><span class="signal-name">report</span><span class="signal-weight sig-neg">SEVERE ↓↓↓↓↓</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-writing"></i>Natural writing techniques active</div>
+          <div style="font-size:12px;color:var(--t2);line-height:2">
+            ✓ Sentence rhythm variation — short (3–6 words) + long (15–25 words) mixed<br>
+            ✓ Natural contractions — don't, can't, it's, I've, you're, that's<br>
+            ✓ Conjunction openers allowed — And, But, So, Yet, Or<br>
+            ✓ Direct confident claims — hedging removed<br>
+            ✗ Removes: "Delve", "Moreover", "Furthermore", "It's worth noting", "Fascinating"<br>
+            ✗ Removes: em dash overuse, bullet points in tweets, sycophantic openers
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><i class="ti ti-route"></i>Input pipeline</div>
+          <div style="font-size:12px;color:var(--t2);line-height:2">
+            <span style="color:var(--a);font-weight:600">Text paste</span> → AI extracts key points → added to generation context<br>
+            <span style="color:var(--a);font-weight:600">Images</span> → Claude vision reads image → extracts text, context, themes<br>
+            <span style="color:var(--a);font-weight:600">Files (TXT/MD/CSV)</span> → FileReader extracts content → generation context<br>
+            <span style="color:var(--a);font-weight:600">@Username posts</span> → Style DNA extracted → original content inspired by patterns<br>
+            <span style="color:var(--a);font-weight:600">All combined</span> → Algorithm-optimized posts in your exact voice
+          </div>
+        </div>
+      </div>
+
+    </div><!-- .content -->
+  </div><!-- .main -->
+</div><!-- .shell -->
+
+<script>
+/* ══════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════ */
+const S = {
+  theme: localStorage.getItem('xap-theme') || 'dark',
+  sources: [],
+  styleProfile: '',
+  username: '',
+  posts: [],
+  running: false,
+  serverOnline: false,
+  metrics: { gen: 0, src: 0, sty: 0, act: 0 }
+};
+
+const PANELS = {
+  src:  { title: 'Content sources',    sub: 'Add text, images, or files for context' },
+  sty:  { title: 'Style profile',      sub: 'Your voice + @username style inspiration' },
+  gen:  { title: 'Generate posts',     sub: 'One click — all sources + style combined' },
+  pos:  { title: 'Posts',              sub: '' },
+  cfg:  { title: 'Settings',           sub: 'API keys · posting schedule' },
+  dsh:  { title: 'Dashboard',          sub: 'Session metrics · algorithm reference' }
+};
+
+/* ── NAVIGATION ── */
+function go(p) {
+  Object.keys(PANELS).forEach(id => {
+    document.getElementById('p-' + id).className = 'panel' + (p === id ? ' on' : '');
+    document.getElementById('ni-' + id).className = 'ni' + (p === id ? ' on' : '');
+  });
+  document.getElementById('topbar-title').textContent = PANELS[p].title;
+  document.getElementById('topbar-sub').textContent = PANELS[p].sub;
+}
+
+/* ── THEME ── */
+function setTheme(t) {
+  S.theme = t;
+  document.body.dataset.theme = t;
+  localStorage.setItem('xap-theme', t);
+  document.getElementById('tb-d').className = 'tbtn' + (t === 'dark' ? ' on' : '');
+  document.getElementById('tb-l').className = 'tbtn' + (t === 'light' ? ' on' : '');
+}
+
+/* ── AGENT STATUS ── */
+function setRunning(v) {
+  S.running = v;
+  const dot = document.getElementById('sdot');
+  const lbl = document.getElementById('slabel');
+  dot.className = 'status-dot' + (v ? '' : ' idle');
+  lbl.textContent = v ? 'Running' : 'Idle';
+}
+
+/* ── LOGGING ── */
+function log(msg, type = '') {
+  const b = document.getElementById('logbox');
+  const d = document.createElement('div');
+  d.className = 'll' + (type ? ' ' + type : '');
+  d.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+  b.appendChild(d);
+  b.scrollTop = b.scrollHeight;
+}
+
+function prog(p) { document.getElementById('pfill').style.width = p + '%'; }
+
+/* ══════════════════════════════════════════════
+   SOURCES
+══════════════════════════════════════════════ */
+function addTxt() {
+  const v = document.getElementById('txt-in').value.trim();
+  if (!v) return;
+  S.sources.push({ type: 'text', name: 'Text ' + (S.sources.length + 1), content: v });
+  document.getElementById('txt-in').value = '';
+  renderSources();
+}
+
+function handleFiles(files) {
+  Array.from(files).forEach(f => {
+    if (f.type.startsWith('image/')) {
+      const r = new FileReader();
+      r.onload = e => {
+        const b64 = e.target.result.split(',')[1];
+        S.sources.push({ type: 'image', name: f.name, data: b64, mime: f.type });
+        renderSources();
+      };
+      r.readAsDataURL(f);
+    } else {
+      const r = new FileReader();
+      r.onload = e => {
+        S.sources.push({ type: 'file', name: f.name, content: e.target.result });
+        renderSources();
+      };
+      r.readAsText(f);
+    }
+  });
+  document.getElementById('fin').value = '';
+}
+
+function removeSource(i) { S.sources.splice(i, 1); renderSources(); }
+
+function renderSources() {
+  const list = document.getElementById('src-list');
+  const card = document.getElementById('src-card');
+  const cnt = S.sources.length;
+  document.getElementById('src-count').textContent = cnt;
+  const nb = document.getElementById('nb-src');
+  nb.textContent = cnt || '';
+  nb.className = 'badge' + (cnt ? ' show' : '');
+  S.metrics.src = cnt;
+  updateMetrics();
+  if (!cnt) { card.style.display = 'none'; return; }
+  card.style.display = 'block';
+  list.innerHTML = S.sources.map((s, i) => `
+    <div class="src-item">
+      <div class="src-thumb">
+        ${s.type === 'image'
+          ? `<img src="data:${s.mime};base64,${s.data}" alt="${s.name}">`
+          : `<i class="ti ti-${s.type === 'file' ? 'file-text' : 'align-left'}"></i>`}
+      </div>
+      <div class="src-info">
+        <div class="src-name">${s.name}</div>
+        <div class="src-note">${s.type === 'image' ? 'Image — AI will read contents via vision' : (s.content || '').substring(0, 80) + '...'}</div>
+      </div>
+      <button class="btn btn-sm btn-danger" onclick="removeSource(${i})" title="Remove"><i class="ti ti-x"></i></button>
+    </div>`).join('');
+}
+
+/* ── DRAG DROP ── */
+const dz = document.getElementById('dz');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); handleFiles(e.dataTransfer.files); });
+
+/* ══════════════════════════════════════════════
+   STYLE ANALYSIS
+══════════════════════════════════════════════ */
+async function analyzeStyle() {
+  const uname = document.getElementById('uname').value.trim().replace('@', '');
+  const posts = document.getElementById('uposts').value.trim();
+  if (!posts) { document.getElementById('uposts').focus(); return; }
+  if (S.running) return;
+  S.running = true;
+  const btn = document.getElementById('btn-sty');
+  btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i>Analyzing...';
+  try {
+    const raw = await apiCall(
+      'You are a precise writing style analyst. Extract actionable style DNA from writing samples. Never reproduce the actual posts.',
+      `Analyze posts from @${uname || 'this account'} and extract a Style DNA profile:\n\n${posts}\n\nExtract:\n1. Sentence structure patterns (length mix, rhythm, openings, closings)\n2. Signature vocabulary and phrases — what words they use and avoid\n3. Tone fingerprint (data-driven, storyteller, provocateur, teacher, builder?)\n4. First-line strategy — how they hook attention\n5. What makes their voice feel distinctly human\n6. Topic angles and recurring themes\n7. Five actionable rules for writing ORIGINAL content in a similar style\n\nOutput 200–250 words. Do NOT quote their actual posts verbatim.`
+    );
+    S.styleProfile = raw;
+    S.username = uname;
+    S.metrics.sty = 1;
+    document.getElementById('sty-text').textContent = raw;
+    document.getElementById('sty-result').style.display = 'block';
+    updateMetrics();
+  } catch (e) {
+    alert('Analysis error: ' + e.message);
+  }
+  btn.disabled = false;
+  btn.innerHTML = '<i class="ti ti-dna"></i>Analyze style DNA';
+  S.running = false;
+}
+
+/* ══════════════════════════════════════════════
+   GENERATION
+══════════════════════════════════════════════ */
+function buildSystemPrompt() {
+  const voice = document.getElementById('voice').value.trim();
+  const nat = document.getElementById('natmode').checked;
+  const sig = document.getElementById('psig').value;
+  const sigInstr = {
+    balanced: 'Balance all positive signals — reply + follow_author + repost + dwell',
+    follow:   'Prioritize P(follow_author): make readers think "this person sees things others miss — I need to follow them"',
+    reply:    'Prioritize P(reply): stake a non-obvious claim that makes people want to push back or add on',
+    repost:   'Prioritize P(repost): create insight so useful or validating that readers want their audience to see it'
+  };
+  let sys = `You are an advanced X (Twitter) content agent generating algorithm-optimized posts.
+
+VOICE:
+${voice || 'Direct, insightful, skeptical of hype. Short punchy sentences mixed with longer analytical ones. Contrarian angles. Data-driven.'}`;
+  if (S.styleProfile) sys += `\n\nSTYLE DNA (@${S.username || 'reference'}):\n${S.styleProfile}\nWrite ORIGINAL content — not copies. Let patterns inform rhythm and angle only.`;
+  sys += `\n\nX ALGORITHM — Phoenix scoring model:
+Final Score = Σ(weight_i × P(action_i)) for 14 user actions.
+MAXIMIZE: follow_author (very high) · reply (high) · repost (high) · dwell (medium) · click (medium)
+AVOID TRIGGERING: not_interested · mute_author · block_author · report
+
+SIGNAL FOCUS: ${sigInstr[sig]}
+
+MANDATORY RULES:
+• No hashtags — signal low-effort to Phoenix ML
+• Topic consistency only
+• No engagement bait: "Agree?", "What do you think?", "Repost if..."
+• Author Diversity Scorer: never reference posting frequency`;
+  if (nat) sys += `\n\nNATURAL WRITING — apply to every post:
+• Sentence rhythm: mix 3–7 word and 15–25 word sentences. Never uniform.
+• Contractions throughout: don't, can't, it's, I've, you're, that's, we're
+• Conjunctions OK at sentence start: And, But, So, Yet, Or
+• Direct confident claims — remove hedging ("perhaps", "one could argue", "it seems")
+• Ideas build naturally — person thinking out loud, not structured essay
+• BANNED: Delve, Fascinating, It's worth noting, Moreover, Furthermore, Additionally, In conclusion, To summarize, Certainly, Absolutely
+• No em dash (—) overuse — max 1 per post
+• No bullet points inside a tweet
+• Voice = one specific human perspective`;
+  sys += `\n\nOUTPUT: Return ONLY a raw JSON array. Zero markdown. Zero explanation.
+Schema per object: {"type":"single"|"thread","content":"first tweet ≤270 chars","thread":["tweet 2","tweet 3"]|null,"why":{"reply":"1 sentence","follow":"1 sentence","repost":"1 sentence"},"score":"MEDIUM"|"HIGH"|"VERY HIGH"}`;
+  return sys;
+}
+
+function buildUserContent(topic) {
+  const cnt = document.getElementById('pcnt').value;
+  const fmt = document.getElementById('pfmt').value;
+  const fmtInstr = fmt === 'single' ? 'Use type "single" for all. Set thread to null.'
+    : fmt === 'thread' ? 'Use type "thread" for all. Include 2–4 follow-up tweets each.'
+    : 'Mix singles and threads naturally based on content depth.';
+  const textSrcs = S.sources.filter(s => s.type === 'text' || s.type === 'file');
+  const imgSrcs = S.sources.filter(s => s.type === 'image');
+  const parts = [];
+  if (textSrcs.length) parts.push({ type: 'text', text: 'CONTEXT SOURCES — extract key facts and angles:\n\n' + textSrcs.map(s => s.content).join('\n\n---\n\n') });
+  imgSrcs.forEach(img => parts.push({ type: 'image', source: { type: 'base64', media_type: img.mime, data: img.data } }));
+  if (imgSrcs.length) parts.push({ type: 'text', text: 'Above images contain visual context — extract relevant info, text, themes, or data.' });
+  parts.push({ type: 'text', text: `Generate ${cnt} X posts about: "${topic}"\n${fmtInstr}\nReturn ONLY the JSON array.` });
+  return parts.length === 1 ? parts[0].text : parts;
+}
+
+async function runGen() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) { document.getElementById('topic').focus(); return; }
+  if (S.running) return;
+  S.running = true;
+  setRunning(true);
+  document.getElementById('btn-gen').disabled = true;
+  document.getElementById('prog-wrap').style.display = 'block';
+  document.getElementById('errbox').style.display = 'none';
+  document.getElementById('logbox').innerHTML = '';
+  prog(0);
+  log('Agent started ▶');
+  log(`Topic: "${topic}"`);
+  if (S.sources.length) log(S.sources.length + ' source(s): ' + S.sources.map(s => s.type).join(', '));
+  if (S.styleProfile) log('Style DNA: @' + (S.username || 'reference'));
+  if (document.getElementById('natmode').checked) log('Natural writing mode: ON');
+  log('Building optimized prompt...');
+  prog(15);
+  try {
+    const sys = buildSystemPrompt();
+    const content = buildUserContent(topic);
+    const hasImg = S.sources.some(s => s.type === 'image');
+    log('Calling Claude API' + (hasImg ? ' with vision' : '') + '...');
+    prog(35);
+    const raw = await apiCall(sys, content);
+    prog(75);
+    log('Response received — parsing JSON...');
+    const posts = safeJSON(raw);
+    prog(90);
+    log(posts.length + ' posts parsed ✓', 'ok');
+    const now = new Date().toLocaleTimeString();
+    S.posts = [...posts.map((p, i) => ({ ...p, id: Date.now() + i, created: now })), ...S.posts];
+    S.metrics.gen += posts.length;
+    prog(100);
+    log('Done — posts ready ✓', 'ok');
+    const nb = document.getElementById('nb-pos');
+    nb.textContent = S.posts.length; nb.className = 'badge show';
+    renderPosts();
+    updateMetrics();
+    setTimeout(() => go('pos'), 450);
+  } catch (e) {
+    log('✗ ' + e.message, 'er');
+    const eb = document.getElementById('errbox');
+    eb.style.display = 'block'; eb.textContent = '✗ ' + e.message;
+  }
+  document.getElementById('btn-gen').disabled = false;
+  setRunning(false);
+  S.running = false;
+}
+
+/* ══════════════════════════════════════════════
+   POST RENDERING
+══════════════════════════════════════════════ */
+function renderPosts() {
+  const con = document.getElementById('pos-con');
+  const empty = document.getElementById('pos-empty');
+  const sub = document.getElementById('pos-sub');
+  const clr = document.getElementById('btn-clr');
+  if (!S.posts.length) { empty.style.display = 'block'; con.innerHTML = ''; sub.textContent = 'No posts yet'; clr.style.display = 'none'; return; }
+  empty.style.display = 'none'; clr.style.display = 'inline-flex';
+  sub.textContent = S.posts.length + ' post' + (S.posts.length !== 1 ? 's' : '') + ' generated';
+  con.innerHTML = S.posts.map((p, i) => {
+    const sc = (p.score === 'VERY HIGH' || p.score === 'HIGH') ? 'pill-green' : 'pill-muted';
+    const thr = p.thread && p.thread.length ? `<div class="thread-cont">${p.thread.map((t, j) => `<div class="thread-tweet">${j + 2}/ ${t}</div>`).join('')}</div>` : '';
+    const why = p.why ? `<div class="why-grid">${Object.entries(p.why).map(([k, v]) => `<div class="why-item"><span class="why-key">P(${k}): </span>${v}</div>`).join('')}</div>` : '';
+    const xBtn = S.serverOnline
+      ? `<button class="btn btn-sm btn-primary" onclick="postToX(${i})"><i class="ti ti-brand-twitter"></i>Post to X</button>`
+      : `<button class="btn btn-sm" onclick="tweetIntent(${i})" style="color:var(--a);border-color:var(--ab)"><i class="ti ti-external-link"></i>Open X</button>`;
+    return `<div class="pcard">
+      <div class="pcard-meta">
+        <span style="font-size:10px;color:var(--t3)">#${i + 1}</span>
+        <span class="pill pill-purple">${p.type || 'single'}</span>
+        <span class="pill ${sc}">score: ${p.score || 'HIGH'}</span>
+        <span style="font-size:10px;color:var(--t3);margin-left:auto">${p.created || ''}</span>
+      </div>
+      <div class="ptext">${(p.content || '').replace(/</g, '&lt;')}</div>
+      ${thr}${why}
+      <div class="pactions">
+        <button class="btn btn-sm btn-success" onclick="copyPost(${i})"><i class="ti ti-copy"></i>Copy</button>
+        <span class="copy-flash" id="cf-${i}">Copied!</span>
+        ${xBtn}
+        <button class="btn btn-sm btn-danger" onclick="deletePost(${i})"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function copyPost(i) {
+  const p = S.posts[i];
+  const txt = p.content + (p.thread && p.thread.length ? '\n\n' + p.thread.map((t, j) => (j + 2) + '/ ' + t).join('\n\n') : '');
+  navigator.clipboard.writeText(txt).catch(() => {
+    const ta = Object.assign(document.createElement('textarea'), { value: txt, style: 'position:fixed;opacity:0' });
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  });
+  S.metrics.act++; updateMetrics();
+  const f = document.getElementById('cf-' + i); f.style.opacity = '1'; setTimeout(() => f.style.opacity = '0', 1800);
+}
+
+function tweetIntent(i) {
+  const p = S.posts[i];
+  window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent((p.content || '').substring(0, 270)), '_blank');
+  S.metrics.act++; updateMetrics();
+}
+
+async function postToX(i) {
+  const p = S.posts[i];
+  try {
+    const res = await fetch('/api/tweet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: p.content, thread: p.thread })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Post failed');
+    alert('✓ Posted to X! Tweet ID: ' + d.id);
+    S.metrics.act++; updateMetrics();
+  } catch (e) {
+    alert('Post error: ' + e.message);
+  }
+}
+
+function deletePost(i) {
+  S.posts.splice(i, 1); renderPosts();
+  const nb = document.getElementById('nb-pos');
+  nb.textContent = S.posts.length || ''; nb.className = 'badge' + (S.posts.length ? ' show' : '');
+}
+
+function clearAll() {
+  S.posts = []; renderPosts();
+  document.getElementById('nb-pos').className = 'badge';
+}
+
+/* ══════════════════════════════════════════════
+   API CALLS
+══════════════════════════════════════════════ */
+async function apiCall(system, content) {
+  /* Try local server first (has API key in .env), fall back to direct */
+  const endpoint = S.serverOnline ? '/api/claude' : 'https://api.anthropic.com/v1/messages';
+  const headers = { 'Content-Type': 'application/json' };
+  const body = { model: 'claude-sonnet-4-20250514', max_tokens: 1000, system, messages: [{ role: 'user', content }] };
+  const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body) });
+  const d = await res.json();
+  if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
+  return d.content.map(c => c.type === 'text' ? c.text : '').join('');
+}
+
+function safeJSON(raw) {
+  const s = raw.trim();
+  const fns = [
+    () => JSON.parse(s),
+    () => JSON.parse(s.replace(/```json\s*/g, '').replace(/```\s*/g, '')),
+    () => { const m = s.match(/\[[\s\S]*\]/); if (m) return JSON.parse(m[0]); throw 0; },
+    () => { const m = s.match(/\[[\s\S]*/); if (!m) throw 0; let t = m[0]; const o = (t.match(/\{/g) || []).length, c = (t.match(/\}/g) || []).length; if (o > c) t += '}'.repeat(o - c) + ']'; return JSON.parse(t); }
+  ];
+  for (const fn of fns) { try { const r = fn(); if (Array.isArray(r) && r.length) return r; } catch (e) {} }
+  throw new Error('Could not parse AI response — please try again');
+}
+
+async function checkServer() {
+  try {
+    const res = await fetch('/api/health');
+    if (res.ok) {
+      S.serverOnline = true;
+      document.getElementById('server-status').className = 'server-badge server-online';
+      document.getElementById('server-status').textContent = 'Server online';
+      alert('✓ Server is running! X API posting enabled.');
+    } else throw new Error('Bad response');
+  } catch {
+    S.serverOnline = false;
+    document.getElementById('server-status').className = 'server-badge server-offline';
+    document.getElementById('server-status').textContent = 'No server';
+    alert('Server not detected. Run: npm start');
+  }
+}
+
+/* ── METRICS ── */
+function updateMetrics() {
+  document.getElementById('m-gen').textContent = S.metrics.gen;
+  document.getElementById('m-src').textContent = S.metrics.src;
+  document.getElementById('m-sty').textContent = S.metrics.sty;
+  document.getElementById('m-act').textContent = S.metrics.act;
+}
+
+/* ── INIT ── */
+setTheme(S.theme);
+checkServer().catch(() => {});
+document.getElementById('topic').addEventListener('keydown', e => { if (e.key === 'Enter' && !S.running) runGen(); });
+</script>
+</body>
+</html>
